@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h2>Dashboard</h2>
+<p>Type your progress or paste state below. It autosaves every 8 seconds and on manual Save.</p>
+
+<textarea id="stateText" rows="10" cols="60">{{ state.data|default:'' }}</textarea><br>
+<button id="saveBtn">Save Now</button>
+<p id="status"></p>
+
+<script>
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+const csrftoken = getCookie('csrftoken');
+
+async function saveState() {
+    const data = document.getElementById('stateText').value;
+    const body = JSON.stringify({ data, last_page: window.location.pathname });
+    try {
+        const res = await fetch('/api/state/save/', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json','X-CSRFToken': csrftoken},
+            body
+        });
+        const j = await res.json();
+        if (j.ok) {
+            document.getElementById('status').innerText = 'Saved at ' + new Date().toLocaleTimeString();
+        } else {
+            document.getElementById('status').innerText = 'Save failed';
+        }
+    } catch (e) {
+        document.getElementById('status').innerText = 'Error: ' + e.message;
+    }
+}
+
+document.getElementById('saveBtn').addEventListener('click', saveState);
+
+// autosave every 8 seconds
+setInterval(saveState, 8000);
+</script>
+{% endblock %}
